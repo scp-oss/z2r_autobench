@@ -1,0 +1,45 @@
+# ytfb, режим tunnel: адреса из fb4 (детектор, подсети /24, 2 ч, плюс static.txt) и fwd4 (static.txt с пометкой fwd,
+# только транзит) уводятся в ytfb-xray: свой трафик сервера — tproxy :12701, транзит — NAT-redirect :12702.
+table inet ytfb
+delete table inet ytfb
+table inet ytfb {
+	set fb4 {
+		type ipv4_addr
+		flags interval, timeout
+		timeout 2h
+	}
+	set fwd4 {
+		type ipv4_addr
+		flags interval
+	}
+	chain pre {
+		type filter hook prerouting priority mangle; policy accept;
+		# свой трафик NETH-4 (вернулся через lo по fwmark) — tproxy
+		iifname "lo" ip daddr @fb4 meta l4proto tcp th dport 443 meta mark set meta mark | 0x1000 tproxy ip to :12701 counter accept
+	}
+	# транзит (устройства за сервером) — NAT-перенаправление на 12702, надёжно для пришедших извне пакетов
+	chain nat_pre {
+		type nat hook prerouting priority dstnat - 10; policy accept;
+		iifname != "lo" ip daddr @fb4 tcp dport 443 counter redirect to :12702
+		iifname != "lo" ip daddr @fwd4 tcp dport 443 counter redirect to :12702
+	}
+	chain input_guard {
+		type filter hook input priority filter - 5; policy accept;
+		# 12701 — только для перехваченных (mark 0x1000) пакетов, напрямую — нельзя
+		tcp dport 12701 meta mark & 0x1000 == 0 counter drop
+		tcp dport 12702 ct status dnat accept
+		tcp dport 12702 counter drop
+	}
+	chain out_route {
+		type route hook output priority mangle; policy accept;
+		ip daddr @fb4 tcp dport 443 meta mark & 0x2000 == 0 meta mark set meta mark | 0x1000 counter
+	}
+	chain forwarded {
+		type filter hook forward priority filter - 5; policy accept;
+		ip daddr @fb4 udp dport 443 counter reject
+	}
+	chain out_filter {
+		type filter hook output priority filter - 5; policy accept;
+		ip daddr @fb4 udp dport 443 meta mark & 0x2000 == 0 counter reject
+	}
+}

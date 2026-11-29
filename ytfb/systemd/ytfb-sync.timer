@@ -1,0 +1,7 @@
+[Unit]
+Description=ytfb: hourly exit sync
+[Timer]
+OnBootSec=2min
+OnUnitActiveSec=1h
+[Install]
+WantedBy=timers.target

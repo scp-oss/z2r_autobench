@@ -1,0 +1,10 @@
+[Unit]
+Description=ytfb: nft rules for address-level block bypass
+After=network-online.target zapret2.service
+[Service]
+Type=oneshot
+RemainAfterExit=yes
+ExecStart=/usr/local/sbin/ytfb-net up
+ExecStop=/usr/local/sbin/ytfb-net down
+[Install]
+WantedBy=multi-user.target

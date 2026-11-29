@@ -1,0 +1,17 @@
+#!/bin/bash
+# ytfb-mode [reject|tunnel] — показать или сменить режим
+M=/etc/ytfb/mode
+[ -z "$1" ] && { echo "режим: $(cat $M 2>/dev/null || echo reject)"; exit 0; }
+case "$1" in reject|tunnel) ;; *) echo "использование: ytfb-mode [reject|tunnel]"; exit 1;; esac
+if [ "$1" = tunnel ] && [ ! -f /etc/ytfb/exit.json ]; then
+  echo "для режима tunnel нужен внешний выход: /etc/ytfb/exit.json (пример — exit.example.json)"; exit 1
+fi
+echo "$1" > $M; rm -f /var/lib/ytfb/fb4.txt
+if [ "$1" = tunnel ]; then
+  /usr/bin/python3 /usr/local/sbin/ytfb-sync.py >/dev/null
+  systemctl enable --now ytfb-xray ytfb-sync.timer >/dev/null 2>&1
+else
+  systemctl disable --now ytfb-xray ytfb-sync.timer >/dev/null 2>&1
+fi
+systemctl restart ytfb-net ytfb-detect
+echo "режим: $1"

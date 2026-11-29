@@ -1,0 +1,10 @@
+[Unit]
+Description=ytfb: xray with an external exit (tunnel mode)
+After=network-online.target ytfb-net.service
+[Service]
+EnvironmentFile=/etc/ytfb/xray.env
+ExecStart=/bin/sh -c 'exec "$XRAY_BIN" run -c /etc/ytfb/config.json'
+Restart=always
+RestartSec=3
+[Install]
+WantedBy=multi-user.target

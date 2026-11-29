@@ -1,0 +1,5 @@
+{
+  "_comment": "Скопировать в /etc/ytfb/exit.json (0600). Вариант 1 — один прокси:",
+  "type": "proxy",
+  "url": "socks5://user:pass@203.0.113.10:1080"
+}
