@@ -14,7 +14,7 @@ table inet ytfb {
 	}
 	chain pre {
 		type filter hook prerouting priority mangle; policy accept;
-		# свой трафик NETH-4 (вернулся через lo по fwmark) — tproxy
+		# свой трафик сервера (вернулся через lo по fwmark) — tproxy
 		iifname "lo" ip daddr @fb4 meta l4proto tcp th dport 443 meta mark set meta mark | 0x1000 tproxy ip to :12701 counter accept
 	}
 	# транзит (устройства за сервером) — NAT-перенаправление на 12702, надёжно для пришедших извне пакетов
