@@ -1,0 +1,5 @@
+{
+  "url": "https://subscription.example.net/sub/TOKEN",
+  "hwid": "HWID-AS-IN-YOUR-CLIENT",
+  "ua": "3x-ui"
+}

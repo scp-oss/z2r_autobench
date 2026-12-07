@@ -1,0 +1,5 @@
+[Unit]
+Description=Renew Headscale certificates and restart headscale if renewed
+[Service]
+Type=oneshot
+ExecStart=/usr/local/sbin/hs-cert-renew.sh

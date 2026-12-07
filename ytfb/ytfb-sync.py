@@ -20,7 +20,7 @@ except FileNotFoundError: sys.exit("ytfb-sync: нет /etc/ytfb/exit.json — р
 outs, routing = [], None
 if ex["type"] == "proxy":
     outs = [proxy_outbound("exit", ex["url"])]
-    routing = {"rules": [{"type": "field", "inboundTag": ["tp", "rd"], "outboundTag": "exit"}]}
+    routing = {"rules": [{"type": "field", "inboundTag": ["tp", "rd", "ex"], "outboundTag": "exit"}]}
 elif ex["type"] == "xray-balancer":
     raw = subprocess.run(["bash", "-c", ex["config_cmd"]], capture_output=True, text=True, timeout=90)
     if raw.returncode != 0: sys.exit("ytfb-sync: config_cmd не сработала, оставляю старый конфиг")
@@ -30,7 +30,7 @@ elif ex["type"] == "xray-balancer":
     b = {"tag": "exit", "selector": [o["tag"] for o in outs], "strategy": {"type": "leastPing"}}
     if ex.get("fallback"):
         outs.append(proxy_outbound("fallback", ex["fallback"])); b["fallbackTag"] = "fallback"
-    routing = {"balancers": [b], "rules": [{"type": "field", "inboundTag": ["tp", "rd"], "balancerTag": "exit"}]}
+    routing = {"balancers": [b], "rules": [{"type": "field", "inboundTag": ["tp", "rd", "ex"], "balancerTag": "exit"}]}
 else:
     sys.exit(f"ytfb-sync: неизвестный type {ex['type']}")
 for o in outs:
@@ -44,11 +44,27 @@ cfg = {"log": {"loglevel": "warning"},
     # транзит (устройства за сервером): NAT-redirect
     {"tag": "rd", "listen": "0.0.0.0", "port": 12702, "protocol": "dokodemo-door", "settings": {"network": "tcp", "followRedirect": True}, "sniffing": sniff}],
   "outbounds": outs, "routing": routing}
+# локальный VLESS (UDP через XUDP) в те же выходы — например, для ноды Remnawave («весь трафик через заграницу»), только 127.0.0.1;
+# включается файлом /etc/ytfb/own-exit.uuid (UUID клиента)
+if os.path.exists("/etc/ytfb/own-exit.uuid"):
+    cfg["inbounds"].append({"tag": "ex", "listen": "127.0.0.1", "port": 12703, "protocol": "vless",
+        "settings": {"clients": [{"id": open("/etc/ytfb/own-exit.uuid").read().strip()}], "decryption": "none"}, "sniffing": sniff})
 if ex["type"] == "xray-balancer":
     cfg["observatory"] = {"subjectSelector": [o["tag"] for o in outs if o["tag"] != "fallback"],
                           "probeURL": "https://www.google.com/generate_204", "probeInterval": "1m", "enableConcurrency": True}
 new = json.dumps(cfg, ensure_ascii=False, indent=1)
 old = open(OUT).read() if os.path.exists(OUT) else ""
+# перезапуск xray рвёт все соединения (видео в Instagram/YouTube спотыкается): днём меняем выходы,
+# только если из текущих в новом списке осталось меньше половины (или меньше 3); полностью — ночью 03:00–05:59
+if new != old and old and "--force" not in sys.argv:
+    try:
+        cur = [o["tag"] for o in json.loads(old)["outbounds"] if o["tag"] != "fallback"]
+        fresh = {o["tag"] for o in outs}
+        alive = sum(t in fresh for t in cur)
+        import time
+        if alive >= max(3, (len(cur) + 1) // 2) and not 3 <= time.localtime().tm_hour < 6:
+            print(f"ytfb-sync: в новом списке есть {alive} из {len(cur)} текущих выходов — без перезапуска до ночи"); sys.exit(0)
+    except (ValueError, KeyError): pass
 if new != old:
     with open(OUT + ".tmp", "w") as f: f.write(new)
     os.chmod(OUT + ".tmp", 0o600); os.replace(OUT + ".tmp", OUT)

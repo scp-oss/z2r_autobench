@@ -1,0 +1,9 @@
+#!/bin/bash
+# hs-standby-receive (резервный узел): принимает копию с основного сервера (hs-sync); пока резерв активен — не перезаписывает
+set -e; D=/opt/headscale-standby
+if [ "$(docker inspect -f '{{.State.Running}}' hs-standby 2>/dev/null)" = true ]; then cat >/dev/null; echo "резерв активен, копию не принимаю"; exit 0; fi
+umask 077; T=$(mktemp -d); trap 'rm -rf $T' EXIT; tar xzf - -C $T
+# у резерва встроенный DERP/STUN выключен: STUN 3478 занят derper-hs
+sed -i '/^derp:/,/^[a-z]/{s/^    enabled: true/    enabled: false/}' $T/config/config.yaml
+mkdir -p $D; rm -rf $D.new; mv $T $D.new; mkdir -p $D.new/run; rm -rf $D.old; [ -d $D ] && mv $D $D.old; mv $D.new $D; rm -rf $D.old
+date +%s > $D/synced_at

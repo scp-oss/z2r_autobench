@@ -170,6 +170,10 @@ curl -O https://raw.githubusercontent.com/scp-oss/z2r_autobench/main/z0r && sh z
   стратегии применяет тем же `set_strategy_cli.sh`, что
   и Discord-бот — z2r_autobench остаётся единственным путём к живому
   `/opt/zapret2`.
+- **[`ytfb/`](ytfb)** — обход блокировок **по адресу** поверх zapret: ловит недоступные адреса Google и уводит их в туннель или сбрасывает.
+- **[`infra/`](infra)** — обвязка на своих серверах: свои зарубежные выходы с отбором по реальной скорости (`exits`),
+  своя сеть Headscale с резервом (`headscale`), обновление списка googlevideo для zator (`googlevideo-list`).
+  Настройки конкретной сети живут только на хостах, в репозитории — код и примеры.
 
 ## Требования
 

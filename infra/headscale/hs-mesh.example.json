@@ -1,0 +1,17 @@
+{
+  "_": "Сеть Headscale: основной сервер + резервные узлы по очереди. Файл /etc/hs-mesh.json, один и тот же на всех узлах.",
+  "server": "hs.example.net",
+  "port": 51843,
+  "headscale_dir": "/opt/headscale",
+  "dns": {
+    "zone": "example.net",
+    "cf_key_file": "/etc/hs-mesh.cf-key",
+    "cf_email_file": "/etc/hs-mesh.cf-email",
+    "comment": "headscale mesh (hs-ddns)"
+  },
+  "ssh_pass_file": "/etc/hs-mesh.ssh-pass",
+  "standby": [
+    {"role": "a", "derp": "derp-a.example.net", "derp_port": 2087, "ssh": "/usr/local/sbin/ssh-node-a", "start_after": 6},
+    {"role": "b", "derp": "derp-b.example.net", "derp_port": 3000, "ssh": "/usr/local/sbin/ssh-node-b", "start_after": 10}
+  ]
+}

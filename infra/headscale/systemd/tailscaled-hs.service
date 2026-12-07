@@ -1,0 +1,10 @@
+[Unit]
+Description=tailscaled for the Headscale mesh (second instance, socket /run/tailscale-hs.sock)
+After=network-online.target
+Wants=network-online.target
+[Service]
+ExecStart=/opt/tailscale-hs/tailscaled --state=/opt/tailscale-hs/state/tailscaled.state --statedir=/opt/tailscale-hs/state --socket=/run/tailscale-hs.sock --tun=ths0 --port=41641 --no-logs-no-support
+Restart=on-failure
+RestartSec=5
+[Install]
+WantedBy=multi-user.target

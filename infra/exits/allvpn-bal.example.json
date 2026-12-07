@@ -1,0 +1,6 @@
+{
+  "db": "/etc/x-ui/x-ui.db",
+  "container": "3xui_app",
+  "sub_prefixes": ["sub1-", "sub2-"],
+  "own_prefixes": ["my-node-"]
+}

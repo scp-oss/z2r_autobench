@@ -1,0 +1,5 @@
+[Unit]
+Description=Copy Headscale state to standby nodes
+[Service]
+Type=oneshot
+ExecStart=/usr/local/sbin/hs-sync.sh

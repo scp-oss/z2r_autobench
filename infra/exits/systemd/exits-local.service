@@ -1,0 +1,9 @@
+[Unit]
+Description=Own foreign exits: subscription + real throughput test (for ytfb)
+After=network-online.target
+[Service]
+Type=oneshot
+ExecStart=/usr/local/sbin/exits-local.py
+StandardOutput=append:/var/log/exits-local.log
+StandardError=append:/var/log/exits-local.log
+TimeoutStartSec=20min

@@ -1,0 +1,7 @@
+[Unit]
+Description=Headscale standby watchdog (start local Headscale if higher-priority servers are down)
+[Service]
+Type=oneshot
+ExecStart=/usr/local/sbin/hs-standby-check.py
+StandardOutput=append:/var/log/hs-standby.log
+StandardError=append:/var/log/hs-standby.log

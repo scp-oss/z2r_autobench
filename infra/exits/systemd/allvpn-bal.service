@@ -1,0 +1,9 @@
+[Unit]
+Description=Rebuild ALLVPN balancers by real throughput test
+After=docker.service
+[Service]
+Type=oneshot
+ExecStart=/usr/local/sbin/allvpn-bal.py
+StandardOutput=append:/var/log/allvpn-bal.log
+StandardError=append:/var/log/allvpn-bal.log
+TimeoutStartSec=20min

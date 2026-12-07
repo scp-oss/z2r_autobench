@@ -1,0 +1,5 @@
+[Unit]
+Description=Headscale mesh DNS records (hs-ddns)
+[Service]
+Type=oneshot
+ExecStart=/usr/local/sbin/hs-ddns.py
