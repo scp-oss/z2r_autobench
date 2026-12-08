@@ -28,3 +28,4 @@ U
   fi
   [ "$MODE" = install ] && echo "$ROLE derper: $($W 'systemctl daemon-reload; systemctl restart derper-hs; sleep 2; systemctl is-active derper-hs' </dev/null)"
 done
+exit 0
