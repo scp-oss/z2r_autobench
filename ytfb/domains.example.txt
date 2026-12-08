@@ -1,0 +1,9 @@
+# ytfb-dns: домены в обход (имя и все поддомены), по одному в строке; # — комментарий.
+# Адреса берутся из DNS-ответов и из SNI транзитного TLS/QUIC. Файл перечитывается раз в 30 с.
+tiktok.com
+tiktokv.com
+tiktokcdn.com
+x.com
+twimg.com
+chatgpt.com
+oaistatic.com

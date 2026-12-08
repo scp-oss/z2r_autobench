@@ -33,4 +33,13 @@ if [ "$(cat /etc/ytfb/mode)" = tunnel ]; then
 else
   systemctl disable --now ytfb-xray ytfb-sync.timer >/dev/null 2>&1 || true
 fi
+# обход по доменам: только если задан список /etc/ytfb/domains.txt
+install -d /usr/local/lib/ytfb
+install -m755 "$D/ytfb-dns.py" /usr/local/lib/ytfb/
+systemctl daemon-reload
+if [ -f /etc/ytfb/domains.txt ]; then
+  systemctl enable ytfb-dns >/dev/null 2>&1; systemctl restart ytfb-dns
+else
+  systemctl disable --now ytfb-dns >/dev/null 2>&1 || true
+fi
 echo "ytfb установлен. $(ytfb-mode)"

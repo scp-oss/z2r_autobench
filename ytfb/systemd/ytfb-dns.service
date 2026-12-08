@@ -1,0 +1,13 @@
+[Unit]
+Description=ytfb: bypass by domain (DNS answers + TLS/QUIC SNI of transit traffic, /etc/ytfb/domains.txt)
+After=ytfb-net.service
+Wants=ytfb-net.service
+
+[Service]
+ExecStart=/usr/bin/python3 -I /usr/local/lib/ytfb/ytfb-dns.py
+Restart=always
+RestartSec=5
+Nice=5
+
+[Install]
+WantedBy=multi-user.target
