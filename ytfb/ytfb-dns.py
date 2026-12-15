@@ -290,11 +290,24 @@ def assemble(chunks):
 
 
 # --- nft -------------------------------------------------------------------------
-def nft_add(ips):
-    elems = ", ".join(f"{ip} timeout {TIMEOUT}" for ip in ips)
+def _nft_add1(elems):
     r = subprocess.run(["nft", "add", "element", "inet", "ytfb", "fb4", "{ " + elems + " }"],
                        capture_output=True, text=True)
     return r.returncode == 0, r.stderr.strip()
+
+
+def nft_add(ips):
+    ok, err = _nft_add1(", ".join(f"{ip} timeout {TIMEOUT}" for ip in ips))
+    if ok:
+        return ok, err
+    # fb4 — набор с интервалами: адрес внутри уже добавленной подсети даёт «interval overlaps»
+    # и nft отвергает ВСЮ пачку. Добавляем по одному; покрытые подсетью считаем добавленными.
+    bad = []
+    for ip in ips:
+        o, e = _nft_add1(f"{ip} timeout {TIMEOUT}")
+        if not o and "overlaps" not in e:
+            bad.append(f"{ip}: {e.splitlines()[-1] if e else '?'}")
+    return (not bad), "; ".join(bad)
 
 
 def main():
