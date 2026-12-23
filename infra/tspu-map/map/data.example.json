@@ -1,0 +1,68 @@
+{
+ "updated": "пример",
+ "receiver": {
+  "name": "приёмник",
+  "lat": 60.17,
+  "lon": 24.94,
+  "note": "tspu-rx"
+ },
+ "method": [
+  "см. README"
+ ],
+ "caveats": [
+  "пример данных"
+ ],
+ "sites": [
+  {
+   "id": "home",
+   "short": "ISP1",
+   "isp": "Провайдер 1",
+   "as": "AS64500",
+   "color": "#ff7a59",
+   "cls": "ISP1-A",
+   "node": {
+    "name": "узел",
+    "lat": 55.75,
+    "lon": 37.62
+   },
+   "path": [
+    {
+     "hop": 1,
+     "ip": "192.168.1.1",
+     "where": "роутер"
+    },
+    {
+     "hop": 3,
+     "ip": "198.51.100.1",
+     "where": "узел доступа",
+     "lat": 55.76,
+     "lon": 37.64,
+     "rtt": 1.5
+    }
+   ],
+   "tspu": {
+    "after_hop": 2,
+    "after_ip": null,
+    "before_hop": 3,
+    "before_ip": "198.51.100.1",
+    "where": "город, узел доступа",
+    "rtt": "<2 мс",
+    "confidence": "пример",
+    "lat": 55.755,
+    "lon": 37.63
+   },
+   "features": {
+    "sni_mismatch": [
+     "example.com"
+    ],
+    "rst": false,
+    "badsum_seen": false,
+    "md5_seen": true,
+    "penalty": "нет"
+   },
+   "findings": [
+    "пример"
+   ]
+  }
+ ]
+}

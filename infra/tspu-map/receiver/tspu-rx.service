@@ -1,0 +1,23 @@
+[Unit]
+Description=Zenith TSPU probe receiver (ports 47400, 8443; no replies, logs only)
+After=network-online.target
+
+[Service]
+Environment=PORTS=47400,8443 IFACE=eth0 LOG=/var/lib/tspu-rx/log.jsonl
+ExecStart=/usr/bin/python3 -I /usr/local/lib/tspu-rx/tspu_rx.py
+StateDirectory=tspu-rx
+DynamicUser=yes
+AmbientCapabilities=CAP_NET_RAW
+CapabilityBoundingSet=CAP_NET_RAW
+NoNewPrivileges=yes
+ProtectSystem=strict
+ProtectHome=yes
+PrivateTmp=yes
+MemoryMax=48M
+CPUQuota=25%
+TasksMax=128
+Restart=on-failure
+RestartSec=5
+
+[Install]
+WantedBy=multi-user.target

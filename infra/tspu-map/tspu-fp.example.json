@@ -1,0 +1,15 @@
+{
+  "receiver": {
+    "ip": "203.0.113.10",
+    "port": 47400,
+    "log_cmd": ["ssh", "-o", "BatchMode=yes", "root@203.0.113.10", "tail -n 100000 /var/lib/tspu-rx/log.jsonl"]
+  },
+  "nodes": [
+    {"id": "home", "cls": "ISP1", "mode": "stdin", "cmd": ["bash", "-s"]},
+    {"id": "ssh-node", "cls": "ISP2", "mode": "stdin", "cmd": ["ssh", "-o", "BatchMode=yes", "root@node.example", "bash", "-s"]},
+    {"id": "wrapped", "cls": "ISP3", "mode": "arg", "cmd": ["/usr/local/bin/my-ssh-wrapper.sh"]}
+  ],
+  "confirm_runs": 2,
+  "state_dir": "/var/lib/tspu-fp",
+  "map_dir": "/var/www/tspu-map"
+}

@@ -1,0 +1,10 @@
+[Unit]
+Description=Zenith tspu-map: daily TSPU fingerprint on probe nodes
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+Type=oneshot
+ExecStart=/usr/bin/python3 -I /usr/local/lib/tspu-map/tspu_fp.py -c /etc/tspu-fp.json
+TimeoutStartSec=40min
+Nice=10

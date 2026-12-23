@@ -1,0 +1,10 @@
+[Unit]
+Description=Zenith tspu-map: daily TSPU fingerprint
+
+[Timer]
+OnCalendar=*-*-* 04:20
+RandomizedDelaySec=20min
+Persistent=true
+
+[Install]
+WantedBy=timers.target

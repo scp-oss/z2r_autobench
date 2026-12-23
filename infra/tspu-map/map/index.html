@@ -1,0 +1,86 @@
+<!DOCTYPE html>
+<html lang="ru"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Карта ТСПУ — Zenith</title>
+<link rel="stylesheet" href="leaflet/leaflet.css">
+<style>
+:root{--bg:#0f1419;--panel:#161d24;--line:#26313b;--tx:#dce3ea;--mut:#8a98a6;--red:#ff5a5f;--blue:#4ea1ff;--green:#3ddc84;--amber:#ffb547}
+*{box-sizing:border-box}html,body{margin:0;height:100%;background:var(--bg);color:var(--tx);font:14px/1.45 system-ui,-apple-system,Segoe UI,Roboto,sans-serif}
+#wrap{display:grid;grid-template-columns:minmax(340px,460px) 1fr;height:100%}
+#side{overflow:auto;border-right:1px solid var(--line);background:var(--panel);padding:16px 18px}
+#map{height:100%}
+h1{font-size:18px;margin:0 0 4px}h2{font-size:15px;margin:18px 0 8px;color:#fff}
+.mut{color:var(--mut);font-size:12.5px}
+.card{border:1px solid var(--line);border-radius:10px;padding:10px 12px;margin:10px 0;cursor:pointer;background:#121820}
+.card:hover,.card.on{border-color:var(--red)}
+.card b{font-size:14.5px}.tag{display:inline-block;font-size:11.5px;padding:1px 7px;border-radius:9px;margin:2px 4px 0 0;background:#22303c;color:#cfe1f2}
+.tag.r{background:#3a1d20;color:#ffb3b5}.tag.g{background:#173323;color:#a8f0c6}.tag.a{background:#3a2e16;color:#ffd99a}
+table{border-collapse:collapse;width:100%;font-size:12.5px;margin-top:6px}td,th{border-bottom:1px solid var(--line);padding:5px 4px;text-align:left;vertical-align:top}th{color:var(--mut);font-weight:500}
+.yes{color:var(--red)}.no{color:var(--green)}.unk{color:var(--mut)}
+.leaflet-popup-content{font:13px/1.45 system-ui,sans-serif;min-width:260px}
+.legend{display:flex;gap:12px;flex-wrap:wrap;font-size:12.5px;margin-top:6px}.dot{display:inline-block;width:10px;height:10px;border-radius:50%;margin-right:5px;vertical-align:-1px}
+details{margin-top:8px}summary{cursor:pointer;color:#cfe1f2}
+@media (max-width:820px){#wrap{grid-template-columns:1fr;grid-template-rows:55% 45%}#side{order:2;border-right:0;border-top:1px solid var(--line)}}
+</style></head><body>
+<div id="wrap"><div id="side">
+<h1>Карта ТСПУ</h1>
+<div class="mut" id="sub"></div>
+<div class="legend"><span><span class="dot" style="background:var(--red)"></span>ТСПУ (оценка)</span><span><span class="dot" style="background:var(--blue)"></span>точка замера</span><span><span class="dot" style="background:var(--green)"></span>приёмник</span><span><span class="dot" style="background:var(--amber)"></span>роутеры пути</span></div>
+<div id="cards"></div>
+<h2>Сравнение классов</h2><div id="cmp"></div>
+<details><summary>Как мерили</summary><div class="mut" id="method"></div></details>
+<details><summary>Оговорки</summary><div class="mut" id="caveats"></div></details>
+</div><div id="map"></div></div>
+<script src="leaflet/leaflet.js"></script>
+<script>
+const esc = s => String(s ?? '').replace(/[&<>"]/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+const map = L.map('map', { zoomControl: true }).setView([55, 30], 4);
+L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', { maxZoom: 18, attribution: '© OpenStreetMap' }).addTo(map);
+const icon = (c, r) => L.divIcon({ className: '', html: `<div style="width:${r}px;height:${r}px;border-radius:50%;background:${c};border:2px solid #0b0f13;box-shadow:0 0 0 2px ${c}55"></div>`, iconSize: [r, r], iconAnchor: [r/2, r/2] });
+const YN = v => v === true ? '<span class="yes">да</span>' : v === false ? '<span class="no">нет</span>' : '<span class="unk">?</span>';
+fetch('data.json', { cache: 'no-store' }).then(r => r.json()).then(D => {
+  document.getElementById('sub').innerHTML = `${esc(D.updated)} · приёмник ${esc(D.receiver.name)} · ${D.sites.length} провайдера`;
+  document.getElementById('method').innerHTML = D.method.map(x => `<p>${esc(x)}</p>`).join('');
+  document.getElementById('caveats').innerHTML = D.caveats.map(x => `<p>${esc(x)}</p>`).join('');
+  const rc = D.receiver;
+  L.marker([rc.lat, rc.lon], { icon: icon('#3ddc84', 16) }).addTo(map).bindPopup(`<b>${esc(rc.name)}</b><br>${esc(rc.note)}`);
+  const groups = {}; const cards = document.getElementById('cards');
+  D.sites.forEach((s, i) => {
+    const g = L.layerGroup().addTo(map); groups[s.id] = g;
+    const pts = s.path.filter(h => h.lat != null).map(h => [h.lat, h.lon]);
+    L.polyline([[s.node.lat, s.node.lon], ...pts, [rc.lat, rc.lon]], { color: s.color, weight: 3, opacity: .75, dashArray: '6 6' }).addTo(g);
+    s.path.filter(h => h.lat != null).forEach(h => L.circleMarker([h.lat, h.lon], { radius: 4, color: '#ffb547', weight: 1, fillOpacity: .9 }).addTo(g)
+      .bindPopup(`<b>хоп ${h.hop}</b> ${esc(h.ip)}<br>${esc(h.as || '')}<br>${esc(h.where || '')}${h.rtt ? '<br>RTT ' + h.rtt + ' мс' : ''}`));
+    L.marker([s.node.lat, s.node.lon], { icon: icon('#4ea1ff', 13) }).addTo(g).bindPopup(`<b>${esc(s.node.name)}</b><br>${esc(s.isp)}`);
+    const t = s.tspu || {}, f = s.features || {}, fp = s.fp || {};
+    if (t.lat == null) { t.lat = s.node.lat; t.lon = s.node.lon; }
+    const gen = fp.gen ? `поколение <b>${esc(fp.gen)}</b> с ${esc(fp.since)} · проверено ${esc(fp.checked)}${fp.pending ? ' · <span class="yes">отпечаток меняется</span>' : ''}` : '';
+    const hist = (s.history || []).slice(-8).map(x => `${esc(x.date)} ${esc(x.gen)} <code>${esc(x.hash)}</code>`).join('<br>');
+    const pop = `<b>ТСПУ · ${esc(s.isp)}</b><br>класс <code>${esc(s.cls)}</code><br>
+      между хопом ${t.after_hop} (${esc(t.after_ip || 'молчит')}) и хопом ${t.before_hop} (${esc(t.before_ip)})<br>
+      ${esc(t.where)} · ${esc(t.confidence)}<hr style="border:0;border-top:1px solid #ddd">
+      SNI≠адрес (маскировка Reality): ${esc((f.sni_mismatch || []).join(', ') || '—')}<br>
+      RST клиенту: ${YN(f.rst)} · видит badsum: ${YN(f.badsum_seen)} · видит md5sig: ${YN(f.md5_seen)}<br>
+      собирает разбитый ClientHello: ${YN(f.reassembles)}<br>
+      белый список: ${YN(f.proto_whitelist)} · наказание: ${esc(f.penalty || '?')}${gen ? '<hr style="border:0;border-top:1px solid #ddd">' + gen : ''}`;
+    const m = L.marker([t.lat, t.lon], { icon: icon('#ff5a5f', 20) }).addTo(g).bindPopup(pop);
+    const c = document.createElement('div'); c.className = 'card';
+    c.innerHTML = `<b style="color:${s.color}">●</b> <b>${esc(s.isp)}</b> <span class="mut">${esc(s.node.name)} · ${esc(s.as)}</span><br>
+      <span class="tag r">ТСПУ: ${t.after_hop ?? '?'}→${t.before_hop ?? '?'} хоп</span><span class="tag">${esc(t.where || 'место не мерили')}</span><span class="tag a">класс ${esc(s.cls)}</span><br>
+      ${gen ? `<div class="mut" style="margin:4px 0">${gen}</div>` : ''}
+      ${(s.findings || []).map(x => `<div class="mut">• ${esc(x)}</div>`).join('')}
+      ${hist ? `<details><summary>история отпечатка</summary><div class="mut">${hist}</div></details>` : ''}`;
+    c.querySelectorAll('details').forEach(d => d.onclick = ev => ev.stopPropagation());
+    c.onclick = () => { document.querySelectorAll('.card').forEach(x => x.classList.remove('on')); c.classList.add('on'); map.flyTo([t.lat, t.lon], 8); m.openPopup(); };
+    cards.appendChild(c);
+  });
+  const rows = [['Хоп ТСПУ', s => s.tspu ? `${s.tspu.after_hop}→${s.tspu.before_hop}` : '?'], ['RTT до коробки', s => (s.tspu || {}).rtt || '?'],
+    ['SNI≠адрес', s => (s.features.sni_mismatch || []).length ? (s.features.sni_mismatch || []).join(', ') : '—'],
+    ['RST клиенту', s => YN(s.features.rst)], ['Видит badsum', s => YN(s.features.badsum_seen)], ['Видит md5sig', s => YN(s.features.md5_seen)],
+    ['Собирает разбитый CH', s => YN(s.features.reassembles)],
+    ['Сигнатура RST', s => s.features.rst_sig ? esc(`win ${s.features.rst_sig.win}, TOS ${s.features.rst_sig.tos}, ID ${s.features.rst_sig.id}, TTL ${s.features.rst_sig.ttl}`) : '—'], ['Белый список протоколов', s => YN(s.features.proto_whitelist)],
+    ['Наказание', s => esc(s.features.penalty || '?')], ['Поколение', s => `<code>${esc(s.cls)}</code>${s.fp ? '<br><span class="mut">с ' + esc(s.fp.since) + '</span>' : ''}`]];
+  document.getElementById('cmp').innerHTML = '<table><tr><th></th>' + D.sites.map(s => `<th style="color:${s.color}">${esc(s.short)}</th>`).join('') + '</tr>' +
+    rows.map(([n, f]) => `<tr><td class="mut">${n}</td>${D.sites.map(s => `<td>${f(s)}</td>`).join('')}</tr>`).join('') + '</table>';
+  const b = L.latLngBounds(D.sites.flatMap(s => [[(s.tspu || s.node).lat, (s.tspu || s.node).lon], [s.node.lat, s.node.lon]]).concat([[rc.lat, rc.lon]])); map.fitBounds(b.pad(.25));
+});
+</script></body></html>
