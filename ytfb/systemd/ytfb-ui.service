@@ -1,0 +1,14 @@
+[Unit]
+Description=ytfb-ui: web page to edit /etc/ytfb/domains.txt and find related domains of a site
+After=network-online.target ytfb-dns.service
+
+[Service]
+# YTFB_UI_HOST, YTFB_UI_PORT (127.0.0.1:8099), YTFB_PROXY (socks5://127.0.0.1:10808), YTFB_NODE
+EnvironmentFile=-/etc/ytfb/ui.env
+ExecStart=/usr/bin/python3 -I /usr/local/lib/ytfb/ui/server.py
+Restart=always
+RestartSec=5
+Nice=5
+
+[Install]
+WantedBy=multi-user.target

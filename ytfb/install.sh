@@ -42,4 +42,13 @@ if [ -f /etc/ytfb/domains.txt ]; then
 else
   systemctl disable --now ytfb-dns >/dev/null 2>&1 || true
 fi
+# ytfb-ui: страница для списка доменов и поиска связанных доменов сайта (нужны node и google-chrome)
+install -d /usr/local/lib/ytfb/ui
+install -m644 "$D"/ui/server.py "$D"/ui/discover.mjs "$D"/ui/index.html /usr/local/lib/ytfb/ui/
+systemctl daemon-reload
+if [ -f /etc/ytfb/domains.txt ]; then
+  systemctl enable ytfb-ui >/dev/null 2>&1; systemctl restart ytfb-ui
+else
+  systemctl disable --now ytfb-ui >/dev/null 2>&1 || true
+fi
 echo "ytfb установлен. $(ytfb-mode)"

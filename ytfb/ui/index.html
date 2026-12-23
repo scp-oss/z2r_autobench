@@ -1,0 +1,74 @@
+<!DOCTYPE html>
+<html lang="ru"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Обход по доменам — ytfb</title>
+<style>
+:root{--bg:#0f1115;--card:#171a21;--line:#2a2f3a;--fg:#e6e8ee;--mut:#8a91a0;--acc:#4f8cff;--ok:#3fb950;--warn:#d29922;--err:#f85149}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--fg);font:14px/1.45 system-ui,Segoe UI,Roboto,sans-serif}
+main{max-width:1100px;margin:0 auto;padding:20px}h1{font-size:20px;margin:0 0 4px}h2{font-size:16px;margin:0 0 10px}
+.sub{color:var(--mut);margin:0 0 18px}.card{background:var(--card);border:1px solid var(--line);border-radius:10px;padding:16px;margin:0 0 16px}
+input,select{background:#0b0d11;color:var(--fg);border:1px solid var(--line);border-radius:7px;padding:8px 10px;font:inherit}
+button{background:#232836;color:var(--fg);border:1px solid var(--line);border-radius:7px;padding:8px 12px;font:inherit;cursor:pointer}
+button.p{background:var(--acc);border-color:var(--acc);color:#fff}button:disabled{opacity:.5;cursor:default}
+.row{display:flex;gap:8px;flex-wrap:wrap;align-items:center}.grow{flex:1;min-width:220px}
+.mut{color:var(--mut)}.ok{color:var(--ok)}.warn{color:var(--warn)}.err{color:var(--err)}
+details{border-top:1px solid var(--line)}details:first-of-type{border-top:0}summary{cursor:pointer;padding:8px 0;list-style:none}
+summary::-webkit-details-marker{display:none}summary:before{content:"▸ ";color:var(--mut)}details[open] summary:before{content:"▾ "}
+.chip{display:inline-flex;align-items:center;gap:6px;background:#0b0d11;border:1px solid var(--line);border-radius:14px;padding:2px 4px 2px 10px;margin:0 6px 6px 0}
+.chip button{border:0;background:none;color:var(--mut);padding:0 6px;font-size:15px}.chip button:hover{color:var(--err)}
+table{width:100%;border-collapse:collapse}td,th{padding:5px 6px;border-bottom:1px solid var(--line);text-align:left;vertical-align:top}
+th{color:var(--mut);font-weight:500;font-size:12px}.site{background:#12151b}.site td{padding-top:9px}.tag{font-size:12px;border-radius:5px;padding:1px 6px;border:1px solid var(--line)}
+#toast{position:fixed;right:16px;bottom:16px;background:#232836;border:1px solid var(--line);border-radius:8px;padding:10px 14px;display:none;max-width:420px}
+.hint{font-size:12px;color:var(--mut);margin:8px 0 0}
+</style></head><body><main>
+<h1>Обход по доменам</h1>
+<p class="sub">ytfb-dns: домен и все его поддомены идут через внешний выход (ALL VPN). Изменения подхватываются сами, сразу.</p>
+
+<div class="card"><h2>🔎 Связанные домены сайта</h2>
+<div class="row"><input id="url" class="grow" placeholder="patreon.com или https://сайт/страница"><button class="p" id="go">Найти</button></div>
+<p class="hint">Сайт открывается в браузере на сервере через обход, собираются все домены, к которым обращается страница (≈20–30 с). «Напрямую» — открывается ли домен с сервера без обхода: ✗ — скорее всего заблокирован, его и надо добавлять.</p>
+<div id="res"></div></div>
+
+<div class="card"><h2>➕ Добавить вручную</h2>
+<div class="row"><input id="add" class="grow" placeholder="домены через пробел или запятую: example.com cdn.example.net">
+<input id="sec" list="secs" placeholder="раздел (например: Patreon)" style="width:240px"><datalist id="secs"></datalist>
+<button class="p" id="addb">Добавить</button></div>
+<p class="hint">Достаточно основного домена: example.com покрывает и www.example.com, и cdn.example.com.</p></div>
+
+<div class="card"><h2>📋 Список <span class="mut" id="cnt"></span></h2><input id="flt" placeholder="фильтр" style="width:260px;margin:0 0 8px"><div id="list"></div></div>
+</main><div id="toast"></div>
+<script>
+const $=s=>document.querySelector(s),esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const toast=t=>{const e=$('#toast');e.textContent=t;e.style.display='block';clearTimeout(e._t);e._t=setTimeout(()=>e.style.display='none',4000)};
+const post=async(p,b)=>{const r=await fetch(p,{method:'POST',headers:{'Content-Type':'application/json','X-Ytfb':'1'},body:JSON.stringify(b)});const d=await r.json().catch(()=>({}));if(!r.ok)throw new Error(d.error||r.status);return d};
+let LIST=[];
+// общие сервисы многих сайтов: в обход их не добавляем по умолчанию — уйдёт трафик всех сайтов
+const SHARED=/(^|\.)(cloudflare|cloudflareinsights|cloudflare-dns|google|googleapis|gstatic|googletagmanager|google-analytics|googlesyndication|doubleclick|googleusercontent|youtube|ytimg|gravatar|jsdelivr|unpkg|cdnjs|sentry|sentry-cdn|hotjar|segment|amplitude|mixpanel|intercom|stripe|recaptcha|hcaptcha|akamaihd|akamaized|fastly|cloudfront|amazonaws|azureedge|yandex|mc\.yandex|facebook|fbcdn|twitter|apple|microsoft|bing)\.[a-z.]+$/;
+
+async function load(){const d=await (await fetch('/api/list')).json();LIST=d.sections;draw();
+ $('#secs').innerHTML=LIST.map(s=>`<option value="${esc(s.name)}">`).join('')}
+function draw(){const f=$('#flt').value.trim().toLowerCase();let n=0;
+ $('#list').innerHTML=LIST.map(s=>{const ds=s.domains.filter(d=>!f||d.includes(f)||s.name.toLowerCase().includes(f));n+=ds.length;if(!ds.length)return '';
+  return `<details ${f?'open':''}><summary><b>${esc(s.name)}</b> <span class="mut">· ${ds.length}</span></summary><div style="padding:0 0 8px">${ds.map(d=>`<span class="chip">${esc(d)}<button title="Убрать из обхода" data-rm="${esc(d)}">×</button></span>`).join('')}</div></details>`}).join('')||'<p class="mut">Ничего</p>';
+ $('#cnt').textContent='· '+n+' доменов'}
+$('#flt').oninput=draw;
+$('#list').onclick=async e=>{const d=e.target.dataset.rm;if(!d||!confirm('Убрать '+d+' из обхода?'))return;try{await post('/api/remove',{domain:d});toast(d+' убран');load()}catch(x){toast('Ошибка: '+x.message)}};
+async function add(domains,section){const d=await post('/api/add',{domains,section});toast((d.added.length?'Добавлено: '+d.added.join(', '):'Новых нет')+(d.skipped.length?' · уже в списке: '+d.skipped.join(', '):''));load();return d}
+$('#addb').onclick=async()=>{try{await add($('#add').value,$('#sec').value);$('#add').value=''}catch(x){toast('Ошибка: '+x.message)}};
+const ST={ok:['✓','ok','открывается напрямую'],timeout:['✗ таймаут','err','напрямую не отвечает — похоже на блокировку'],reset:['✗ сброс','err','соединение сброшено — похоже на блокировку (ТСПУ)'],dns:['? DNS','warn','имя не разрешается'],error:['✗','err','ошибка соединения']};
+$('#go').onclick=async()=>{const u=$('#url').value.trim();if(!u)return;const b=$('#go');b.disabled=true;b.textContent='Ищу… ~30 с';$('#res').innerHTML='';
+ try{const d=await post('/api/discover',{url:u});
+  const guess=(d.sites.find(s=>s.main)||{}).site||'';
+  let h=`<p style="margin:12px 0 6px">${esc(d.title||'')} <span class="mut">${esc(d.final||d.url)}</span>${d.error?` <span class="err">· ${esc(d.error)}</span>`:''}</p>`;
+  h+=`<table><thead><tr><th style="width:28px"></th><th>Домен</th><th>Запросов</th><th>Напрямую</th><th>В списке</th></tr></thead><tbody>`;
+  for(const s of d.sites){const sh=!s.main&&SHARED.test(s.site),pick=!s.in&&!sh&&(s.main||s.blocked>0);
+   h+=`<tr class="site"><td><input type="checkbox" data-site="${esc(s.site)}" ${pick?'checked':''} ${s.in?'disabled':''}></td><td><b>${esc(s.site)}</b> ${s.main?'<span class="tag">сам сайт</span>':''}${sh?'<span class="tag" title="Общий сервис многих сайтов — в обход уйдёт и их трафик">общий</span>':''} <span class="mut">· поддоменов ${s.hosts.length}</span></td><td>${s.req}</td><td>${s.blocked?`<span class="err">✗ ${s.blocked} из ${s.hosts.length}</span>`:'<span class="ok">✓</span>'}</td><td>${s.in?'<span class="ok">да</span>':'—'}</td></tr>`;
+   for(const x of s.hosts){const st=ST[x.st]||['?','mut',''];h+=`<tr><td></td><td class="mut" style="padding-left:22px">${esc(x.host)}</td><td class="mut">${x.req}</td><td class="${st[1]}" title="${esc(st[2]+(x.ip?' · '+x.ip:''))}">${st[0]}</td><td>${x.in?'<span class="ok" title="покрыт: '+esc(x.in)+'">да</span>':''}</td></tr>`}}
+  h+=`</tbody></table><div class="row" style="margin-top:10px"><input id="rsec" list="secs" placeholder="раздел" value="${esc(guess)}" style="width:240px"><button class="p" id="radd">Добавить отмеченные</button>
+  <span class="mut">Отмечены заранее: сам сайт и домены, которые напрямую не открываются. Счётчики, Google, Cloudflare лучше не добавлять — пойдут в обход для всех сайтов.</span></div>`;
+  $('#res').innerHTML=h;
+  $('#radd').onclick=async()=>{const ds=[...document.querySelectorAll('#res input[data-site]:checked')].map(c=>c.dataset.site);if(!ds.length)return toast('Ничего не отмечено');
+   try{await add(ds.join(' '),$('#rsec').value);$('#go').click()}catch(x){toast('Ошибка: '+x.message)}};
+ }catch(x){$('#res').innerHTML='<p class="err">Ошибка: '+esc(x.message)+'</p>'}finally{b.disabled=false;b.textContent='Найти'}};
+$('#url').onkeydown=e=>{if(e.key=='Enter')$('#go').click()};
+load();
+</script></body></html>
