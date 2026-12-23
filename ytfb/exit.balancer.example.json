@@ -1,7 +1,17 @@
 {
-  "_comment": "Вариант 2 — выходы балансировщика из конфига xray, который печатает config_cmd (например, 3x-ui на соседней машине по ssh).",
-  "type": "xray-balancer",
-  "config_cmd": "ssh -o BatchMode=yes root@192.0.2.20 'docker exec 3xui_app cat bin/config.json'",
-  "balancer": "EXIT-NL",
-  "fallback": "http://192.0.2.20:8080"
+ "_comment": "Вариант 2 — выходы балансировщика из конфига xray, который печатает config_cmd (например, 3x-ui на соседней машине по ssh).",
+ "type": "xray-balancer",
+ "config_cmd": "ssh -o BatchMode=yes root@192.0.2.20 'docker exec 3xui_app cat bin/config.json'",
+ "balancer": "EXIT-NL",
+ "fallback": "http://192.0.2.20:8080",
+ "groups": [
+  {
+   "tag": "patreon",
+   "domains": [
+    "patreon.com",
+    "patreonusercontent.com"
+   ],
+   "check_url": "https://www.patreon.com/"
+  }
+ ]
 }
